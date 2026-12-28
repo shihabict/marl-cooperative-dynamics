@@ -1,0 +1,14 @@
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+.idea/
+*.pdf
+test.cpp
+test.py
+*.png
+*.pkl
+*.zip
+*.csv
+*.pdf
+models/
+logs/
