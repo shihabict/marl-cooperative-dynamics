@@ -1,0 +1,11 @@
+environment:
+  name: predator_prey
+  num_predators: 3
+  num_prey: 1
+  num_obstacles: 0
+  max_steps: 100
+  continuous_actions: false
+
+prey:
+  policy: random
+  trainable: false
