@@ -34,3 +34,8 @@ reward:
 termination:
   terminate_on_capture: true
   capture_radius: 0.1
+
+observation:
+  include_own_position: true
+  include_relative_predator_positions: true
+  include_relative_prey_positions: true
