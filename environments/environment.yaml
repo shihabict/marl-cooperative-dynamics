@@ -1,11 +1,36 @@
 environment:
   name: predator_prey
+  type: continuous_2d
   num_predators: 3
   num_prey: 1
   num_obstacles: 0
   max_steps: 100
-  continuous_actions: false
+
+arena:
+  x_min: -1.0
+  x_max: 1.0
+  y_min: -1.0
+  y_max: 1.0
+
+predator:
+  step_size: 0.10
+  trainable: true
 
 prey:
+  step_size: 0.12
   policy: random
   trainable: false
+
+action:
+  type: discrete
+  num_actions: 5
+
+reward:
+  type: shared
+  capture_reward: 1.0
+  step_reward: 0.0
+  timeout_reward: 0.0
+
+termination:
+  terminate_on_capture: true
+  capture_radius: 0.1
