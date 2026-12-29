@@ -57,6 +57,12 @@ class PredatorPreyEnv:
         if self.num_actions != len(self.action_vectors):
             raise ValueError("Action configuration does not match action mapping.")
             
+        # Reward parameters
+        self.reward_type = self.config["reward"]["type"]
+
+        self.capture_reward = self.config["reward"]["capture_reward"]
+        self.step_reward = self.config["reward"]["step_reward"]
+        self.timeout_reward = self.config["reward"]["timeout_reward"]
     
     def reset(self, seed=None):
 
@@ -199,6 +205,47 @@ class PredatorPreyEnv:
         self.prey_position = np.clip(
             new_prey_position, low, high
         )
+        
+    def _check_capture(self):
+
+        # Calculate predator-prey distances
+        distances = np.linalg.norm(
+            self.predator_positions - self.prey_position,
+            axis=1
+        )
+
+        # Identify predators within the capture radius
+        capture_mask = distances <= self.capture_radius
+
+        # Determine whether any predator captured the prey
+        captured = bool(np.any(capture_mask))
+
+        # Identify which predators captured the prey
+        capturing_predators = np.where(capture_mask)[0].tolist()
+
+        return captured, capturing_predators
+    
+    
+    def _compute_rewards(self, captured, timeout):
+
+        # Determine team reward
+        if captured:
+            team_reward = self.capture_reward
+
+        elif timeout:
+            team_reward = self.timeout_reward
+
+        else:
+            team_reward = self.step_reward
+
+        # Distribute shared reward to all predators
+        rewards = np.full(
+            shape=self.num_predators,
+            fill_value=team_reward,
+            dtype=np.float32
+        )
+
+        return rewards
     
 # from environments.predator_prey import PredatorPreyEnv
 
@@ -211,23 +258,30 @@ if __name__ == "__main__":
 
     env.reset(seed=42)
 
-    # Set known positions for testing
-    env.predator_positions = np.array([
-        [0.20, 0.30],
-        [0.50, 0.95],
-        [-0.40, -0.50]
-    ])
+    # Test 1: Normal movement
+    rewards = env._compute_rewards(
+        captured=False,
+        timeout=False
+    )
+    print("Normal step:", rewards)
 
-    env.prey_position = np.array([0.60, 0.70])
+    # Test 2: Successful capture
+    rewards = env._compute_rewards(
+        captured=True,
+        timeout=False
+    )
+    print("Capture:", rewards)
 
-    # Select actions
-    predator_actions = [4, 1, 3]
-    prey_action = 2
+    # Test 3: Timeout
+    rewards = env._compute_rewards(
+        captured=False,
+        timeout=True
+    )
+    print("Timeout:", rewards)
 
-    env._apply_actions(predator_actions, prey_action)
-
-    print("Updated predator positions:")
-    print(env.predator_positions)
-
-    print("\nUpdated prey position:")
-    print(env.prey_position)
+    # Test 4: Capture at the final step
+    rewards = env._compute_rewards(
+        captured=True,
+        timeout=True
+    )
+    print("Final step capture:", rewards)
