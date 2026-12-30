@@ -1,5 +1,7 @@
 import numpy as np
 import yaml
+from agents.prey import greedy_escape
+
 
 class PredatorPreyEnv:
 
@@ -273,10 +275,30 @@ class PredatorPreyEnv:
             raise RuntimeError("Episode has ended. Call reset().")
 
         # Select prey action
+        # if self.prey_policy == "random":
+        #     prey_action = int(
+        #         self.rng.integers(0, self.num_actions)
+        #     )
+        # else:
+        #     raise ValueError("Unsupported prey policy.")
+        
         if self.prey_policy == "random":
+
             prey_action = int(
                 self.rng.integers(0, self.num_actions)
             )
+
+        elif self.prey_policy == "greedy_escape":
+
+            prey_action = greedy_escape(
+                prey_position=self.prey_position,
+                predator_positions=self.predator_positions,
+                action_vectors=self.action_vectors,
+                step_size=self.prey_step_size,
+                low=[self.x_min, self.y_min],
+                high=[self.x_max, self.y_max]
+            )
+
         else:
             raise ValueError("Unsupported prey policy.")
 

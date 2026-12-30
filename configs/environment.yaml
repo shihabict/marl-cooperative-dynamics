@@ -18,7 +18,7 @@ predator:
 
 prey:
   step_size: 0.12
-  policy: random
+  policy: greedy_escape
   trainable: false
 
 action:
