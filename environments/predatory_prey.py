@@ -63,6 +63,17 @@ class PredatorPreyEnv:
         self.capture_reward = self.config["reward"]["capture_reward"]
         self.step_reward = self.config["reward"]["step_reward"]
         self.timeout_reward = self.config["reward"]["timeout_reward"]
+        
+        # Prey policy
+        self.prey_policy = self.config["prey"]["policy"]
+
+        # Episode status
+        self.done = False
+
+        # Termination configuration
+        self.terminate_on_capture = self.config["termination"][
+            "terminate_on_capture"
+        ]
     
     def reset(self, seed=None):
 
@@ -72,6 +83,8 @@ class PredatorPreyEnv:
 
         # Reset episode counter
         self.current_step = 0
+        
+        self.done = False
 
         # Arena boundaries
         low = [self.x_min, self.y_min]
@@ -247,6 +260,61 @@ class PredatorPreyEnv:
 
         return rewards
     
+    
+    
+    def step(self, predator_actions):
+
+        # Ensure the environment has been reset
+        if self.predator_positions is None:
+            raise RuntimeError("Call reset() before step().")
+
+        # Prevent actions after episode termination
+        if self.done:
+            raise RuntimeError("Episode has ended. Call reset().")
+
+        # Select prey action
+        if self.prey_policy == "random":
+            prey_action = int(
+                self.rng.integers(0, self.num_actions)
+            )
+        else:
+            raise ValueError("Unsupported prey policy.")
+
+        # Update all agent positions
+        self._apply_actions(predator_actions, prey_action)
+
+        # Increment time-step counter
+        self.current_step += 1
+
+        # Check capture condition
+        captured, capturing_predators = self._check_capture()
+
+        # Check timeout condition
+        timeout = self.current_step >= self.max_steps
+
+        # Determine episode termination
+        self.done = (
+            (captured and self.terminate_on_capture)
+            or timeout
+        )
+
+        # Compute rewards
+        rewards = self._compute_rewards(captured, timeout)
+
+        # Construct updated observations
+        observations = self._get_observations()
+
+        # Additional information
+        info = {
+            "current_step": self.current_step,
+            "captured": captured,
+            "capturing_predators": capturing_predators,
+            "timeout": timeout,
+            "prey_action": prey_action
+        }
+
+        return observations, rewards, self.done, info
+    
 # from environments.predator_prey import PredatorPreyEnv
 
 
@@ -256,32 +324,38 @@ if __name__ == "__main__":
         config_path="configs/environment.yaml"
     )
 
-    env.reset(seed=42)
+    observations = env.reset(seed=42)
 
-    # Test 1: Normal movement
-    rewards = env._compute_rewards(
-        captured=False,
-        timeout=False
-    )
-    print("Normal step:", rewards)
+    # Random predator action generator
+    rng = np.random.default_rng(42)
 
-    # Test 2: Successful capture
-    rewards = env._compute_rewards(
-        captured=True,
-        timeout=False
-    )
-    print("Capture:", rewards)
+    done = False
+    episode_rewards = np.zeros(env.num_predators)
 
-    # Test 3: Timeout
-    rewards = env._compute_rewards(
-        captured=False,
-        timeout=True
-    )
-    print("Timeout:", rewards)
+    while not done:
 
-    # Test 4: Capture at the final step
-    rewards = env._compute_rewards(
-        captured=True,
-        timeout=True
-    )
-    print("Final step capture:", rewards)
+        # Generate random predator actions
+        predator_actions = rng.integers(
+            0,
+            env.num_actions,
+            size=env.num_predators
+        )
+
+        # Execute one environment step
+        observations, rewards, done, info = env.step(
+            predator_actions
+        )
+
+        episode_rewards += rewards
+
+        print(
+            f"Step: {info['current_step']}, "
+            f"Actions: {predator_actions}, "
+            f"Rewards: {rewards}"
+        )
+
+    print("\nEpisode completed!")
+    print("Total steps:", info["current_step"])
+    print("Captured:", info["captured"])
+    print("Capturing predators:", info["capturing_predators"])
+    print("Episode rewards:", episode_rewards)
