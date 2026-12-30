@@ -12,9 +12,9 @@ if __name__ == "__main__":
         config_path="configs/environment.yaml"
     )
 
-    observations = env.reset(seed=42)
+    observations = env.reset(seed=87)
 
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(87)
 
     done = False
     episode_rewards = np.zeros(env.num_predators)
