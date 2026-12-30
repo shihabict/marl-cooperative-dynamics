@@ -1,5 +1,6 @@
 __pycache__/
 .ipynb_checkpoints/
+README_with_figures/
 .DS_Store
 .idea/
 *.pdf
