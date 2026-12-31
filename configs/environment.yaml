@@ -18,7 +18,8 @@ predator:
 
 prey:
   step_size: 0.12
-  policy: greedy_escape
+  # policy: greedy_escape
+  policy: random
   trainable: false
 
 action:
@@ -34,6 +35,7 @@ reward:
 termination:
   terminate_on_capture: true
   capture_radius: 0.1
+  min_predators_for_capture: 2
 
 observation:
   include_own_position: true

@@ -6,7 +6,6 @@ README_with_figures/
 *.pdf
 test.cpp
 test.py
-*.png
 *.pkl
 *.zip
 *.csv

@@ -70,3 +70,10 @@ A research project investigating emergent cooperation, individual agent contribu
 <p align="center">
   <img src="assets/greedy-escape.webp" alt="Greedy escape evaluates candidate positions and maximizes distance to the nearest predator" width="620">
 </p>
+
+### Change in Game rule
+- Instead of one predator minimum two predators have to be in the capture radius of prey to be considered as **capture**.
+
+<p align="center">
+  <img src="assets/multiPredatorsCapture.png" alt="Greedy escape evaluates candidate positions and maximizes distance to the nearest predator" width="620">
+</p>

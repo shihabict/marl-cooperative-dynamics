@@ -29,6 +29,13 @@ class PredatorPreyEnv:
 
         # Capture condition
         self.capture_radius = self.config["termination"]["capture_radius"]
+        
+        self.min_predators_for_capture = self.config["termination"][
+            "min_predators_for_capture"
+        ]
+
+        if not 1 <= self.min_predators_for_capture <= self.num_predators:
+            raise ValueError("Invalid minimum predator capture requirement.")
 
         # Agent positions
         self.predator_positions = None
@@ -233,10 +240,17 @@ class PredatorPreyEnv:
         capture_mask = distances <= self.capture_radius
 
         # Determine whether any predator captured the prey
-        captured = bool(np.any(capture_mask))
+        # captured = bool(np.any(capture_mask))
+        
+        num_predators_in_radius = np.sum(capture_mask)
+
+        captured = bool(num_predators_in_radius >= self.min_predators_for_capture)
 
         # Identify which predators captured the prey
-        capturing_predators = np.where(capture_mask)[0].tolist()
+        capturing_predators = (
+            np.where(capture_mask)[0].tolist()
+            if captured else []
+            )
 
         return captured, capturing_predators
     
