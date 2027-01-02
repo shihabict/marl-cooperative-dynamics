@@ -13,9 +13,7 @@ if __name__ == "__main__":
     )
 
     # Simulation settings
-    num_episodes = 2
-    
-    rng = np.random.default_rng()
+    num_episodes = 10
 
     # Initialize visualization only once
     plt.ion()
@@ -40,25 +38,20 @@ if __name__ == "__main__":
         # Time-step loop
         while not done:
 
-            # predator_actions = []
+            predator_actions = []
 
-            # for observation in observations:
+            for observation in observations:
 
-            #     action = greedy_pursuit(
-            #         observation=observation,
-            #         action_vectors=env.action_vectors,
-            #         step_size=env.predator_step_size,
-            #         low=[env.x_min, env.y_min],
-            #         high=[env.x_max, env.y_max]
-            #     )
+                action = greedy_pursuit(
+                    observation=observation,
+                    action_vectors=env.action_vectors,
+                    step_size=env.predator_step_size,
+                    low=[env.x_min, env.y_min],
+                    high=[env.x_max, env.y_max],
+                    num_prey=env.num_prey
+                )
 
-            #     predator_actions.append(action)
-            
-            predator_actions = rng.integers(
-                0,
-                env.num_actions,
-                size=env.num_predators
-            )
+                predator_actions.append(action)
 
             # Execute environment step
             observations, rewards, done, info = env.step(

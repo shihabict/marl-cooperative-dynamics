@@ -1,5 +1,7 @@
 import csv
 import numpy as np
+import json
+
 
 def load_episode_results(file_path):
 
@@ -17,57 +19,116 @@ def compute_metrics(results):
     if total_episodes == 0:
         raise ValueError("No episode results found.")
 
-    # Extract successful episodes
-    successful_episodes = [
-        result for result in results
-        if result["captured"] == "True"
+    # 1. Episode success and failure
+    successful_episodes = sum(
+        row["captured"] == "True"
+        for row in results
+    )
+
+    failed_episodes = total_episodes - successful_episodes
+
+    timeout_episodes = sum(
+        row["timeout"] == "True"
+        for row in results
+    )
+
+    # 2. Prey capture statistics
+    total_prey = sum(
+        int(row["num_prey"])
+        for row in results
+    )
+
+    captured_prey = sum(
+        int(row["num_captured_prey"])
+        for row in results
+    )
+
+    # 3. First capture times
+    first_capture_times = [
+        int(row["first_capture_time"])
+        for row in results
+        if row["first_capture_time"] != ""
     ]
 
-    num_successful = len(successful_episodes)
-    num_failed = total_episodes - num_successful
-
-    # Success and timeout rates
-    success_rate = (
-        num_successful / total_episodes
-    ) * 100
-
-    timeout_rate = (
-        num_failed / total_episodes
-    ) * 100
-
-    # Extract successful capture times
-    capture_times = [
-        int(result["total_steps"])
-        for result in successful_episodes
+    # 4. Completion times
+    completion_times = [
+        int(row["completion_time"])
+        for row in results
+        if row["completion_time"] != ""
     ]
 
-    # Calculate capture time statistics
-    if num_successful > 0:
+    # 5. Episode lengths
+    episode_lengths = [
+        int(row["total_steps"])
+        for row in results
+    ]
 
-        mean_capture_time = float(np.mean(capture_times))
-        std_capture_time = float(np.std(capture_times))
+    # 6. Shared episode returns
+    episode_returns = [
+        np.mean(json.loads(row["episode_rewards"]))
+        for row in results
+    ]
 
-    else:
-
-        mean_capture_time = None
-        std_capture_time = None
-
-    return {
+    # 7. Compute summary metrics
+    metrics = {
         "total_episodes": total_episodes,
-        "successful_episodes": num_successful,
-        "failed_episodes": num_failed,
-        "success_rate": success_rate,
-        "timeout_rate": timeout_rate,
-        "mean_capture_time": mean_capture_time,
-        "std_capture_time": std_capture_time
+        "successful_episodes": successful_episodes,
+        "failed_episodes": failed_episodes,
+
+        "success_rate": (
+            successful_episodes / total_episodes * 100
+        ),
+
+        "timeout_rate": (
+            timeout_episodes / total_episodes * 100
+        ),
+
+        "total_prey": total_prey,
+        "captured_prey": captured_prey,
+
+        "prey_capture_rate": (
+            captured_prey / total_prey * 100
+        ),
+
+        "mean_captured_prey": (
+            captured_prey / total_episodes
+        ),
+
+        "mean_first_capture_time": (
+            np.mean(first_capture_times)
+            if first_capture_times else None
+        ),
+
+        "std_first_capture_time": (
+            np.std(first_capture_times)
+            if first_capture_times else None
+        ),
+
+        "mean_completion_time": (
+            np.mean(completion_times)
+            if completion_times else None
+        ),
+
+        "std_completion_time": (
+            np.std(completion_times)
+            if completion_times else None
+        ),
+
+        "mean_episode_length": np.mean(episode_lengths),
+
+        "mean_shared_return": np.mean(episode_returns),
+
+        "std_shared_return": np.std(episode_returns)
     }
+
+    return metrics
     
 
 if __name__ == "__main__":
 
     file_path = (
         "results/baseline/"
-        "exp04e_n3_k2_random_episode_results.csv"
+        "exp05a_n3_m3_k2_random_episode_results.csv"
     )
 
     results = load_episode_results(file_path)
@@ -79,7 +140,11 @@ if __name__ == "__main__":
 
     for key, value in metrics.items():
 
-        if isinstance(value, float):
+        if value is None:
+            print(f"{key}: N/A")
+
+        elif isinstance(value, (float, np.floating)):
             print(f"{key}: {value:.2f}")
+
         else:
             print(f"{key}: {value}")
