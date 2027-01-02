@@ -2,71 +2,76 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 
 
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle
+
+
 def render(env, ax, pause=0.1):
 
-    # Clear previous frame
     ax.clear()
 
-    # Set arena boundaries
+    # Arena settings
     ax.set_xlim(env.x_min, env.x_max)
     ax.set_ylim(env.y_min, env.y_max)
-
-    # Maintain equal scaling
     ax.set_aspect("equal")
 
-    # Plot predators
-    ax.scatter(
-        env.predator_positions[:, 0],
-        env.predator_positions[:, 1],
-        color="red",
-        s=100,
-        label="Predators",
-        zorder=3
-    )
-
-    # Add predator identifiers
+    # 1. Render all predators
     for i, position in enumerate(env.predator_positions):
 
-        ax.annotate(
-            f"P{i + 1}",
-            position,
-            xytext=(7, 7),
-            textcoords="offset points"
+        x, y = position
+
+        ax.scatter(
+            x, y,
+            color="red",
+            s=100,
+            label="Predator" if i == 0 else None
         )
 
-    # Plot prey
-    ax.scatter(
-        env.prey_position[0],
-        env.prey_position[1],
-        color="green",
-        s=100,
-        label="Prey",
-        zorder=3
-    )
+        ax.text(x, y + 0.05, f"P{i + 1}", ha="center")
 
-    # Draw capture region
-    capture_circle = Circle(
-        env.prey_position,
-        radius=env.capture_radius,
-        edgecolor="green",
-        facecolor="none",
-        linestyle="--",
-        label="Capture radius"
-    )
+    # 2. Render active prey
+    first_active_prey = True
 
-    ax.add_patch(capture_circle)
+    for i, position in enumerate(env.prey_positions):
 
-    # Configure plot
+        if not env.prey_active[i]:
+            continue
+
+        x, y = position
+
+        ax.scatter(
+            x, y,
+            color="green",
+            s=100,
+            label="Prey" if first_active_prey else None
+        )
+
+        first_active_prey = False
+
+        ax.text(x, y + 0.05, f"E{i + 1}", ha="center")
+
+        capture_circle = Circle(
+            (x, y),
+            env.capture_radius,
+            color="green",
+            fill=False,
+            linestyle="--"
+        )
+
+        ax.add_patch(capture_circle)
+
+    # 3. Display episode information
+    remaining_prey = int(env.prey_active.sum())
+    captured_prey = env.num_prey - remaining_prey
+
     ax.set_title(
-        f"Predator-Prey | Step: "
-        f"{env.current_step}/{env.max_steps}"
+        f"Step: {env.current_step} | "
+        f"Captured: {captured_prey}/{env.num_prey}"
     )
 
-    ax.set_xlabel("X Position")
-    ax.set_ylabel("Y Position")
-
-    ax.grid(alpha=0.2)
+    ax.set_xlabel("X position")
+    ax.set_ylabel("Y position")
     ax.legend(loc="upper right")
+    ax.grid(alpha=0.2)
 
-    # Update visualization
     plt.pause(pause)

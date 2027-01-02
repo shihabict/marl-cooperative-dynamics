@@ -2,7 +2,7 @@ environment:
   name: predator_prey
   type: continuous_2d
   num_predators: 3
-  num_prey: 1
+  num_prey: 3
   num_obstacles: 0
   max_steps: 100
 
@@ -35,7 +35,7 @@ reward:
 termination:
   terminate_on_capture: true
   capture_radius: 0.1
-  min_predators_for_capture: 3
+  min_predators_for_capture: 2
 
 observation:
   include_own_position: true
